@@ -1,0 +1,95 @@
+_format_version: "3.0"
+_info:
+  defaults:
+    service:
+      enabled: true
+      connect_timeout: 5000
+      read_timeout: 5000
+      retries: 3
+      write_timeout: 5000
+    route:
+      https_redirect_status_code: 426
+      path_handling: v0
+      preserve_host: false
+      protocols:
+      - http
+      - https
+      regex_priority: 0
+      request_buffering: true
+      response_buffering: true
+      strip_path: true
+  select_tags:
+    - demo:xml
+services:
+- host: localhost
+  name: json2soap2json
+  path: /sample
+  port: 8000
+  protocol: http
+  routes:
+  - methods:
+    - POST
+    name: soap-route
+    paths:
+    - /example/execute
+    plugins:
+    - config:
+        method: execute
+        namespace: http://exampe.com/soap
+      enabled: true
+      name: soap-request-transformer
+      protocols:
+      - grpc
+      - grpcs
+      - http
+      - https
+  - methods:
+    - POST
+    name: xslt-echo
+    paths:
+    - /xslt
+    plugins:
+    - config:
+        xslt_stylesheet: <?xml version="1.0" encoding="UTF-8"?> <xsl:stylesheet version="1.0"
+          xmlns:xsl="http://www.w3.org/1999/XSL/Transform">   <xsl:output method="html"
+          indent="yes"/>   <xsl:template match="/">     <html>       <body>         <h2>Item List</h2>         <ul>           <xsl:for-each select="items/item">             <li><xsl:value-of
+          select="name"/> - $<xsl:value-of select="price"/></li>           </xsl:for-each>         </ul>       </body>     </html>   </xsl:template>
+          </xsl:stylesheet>
+      enabled: true
+      name: xslt-transform
+      protocols:
+      - http
+      - https
+- host: localhost
+  name: mock-xml
+  port: 80
+  protocol: http
+  routes:
+  - methods:
+    - GET
+    - PUT
+    - POST
+    - PATCH
+    - DELETE
+    name: sample-soap-response
+    paths:
+    - /sample
+    plugins:
+    - config:
+        body: <soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/"                   xmlns:xsd="http://www.w3.org/2001/XMLSchema"                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">    <soapenv:Header/>    <soapenv:Body>       <ns:getResponse
+          xmlns:ns="http://www.example.com/service">          <ns:result>             <ns:status>SUCCESS</ns:status>             <ns:message>Operation
+          completed successfully.</ns:message>             <ns:data>                <ns:id>12345</ns:id>                <ns:name>Sample
+          Item</ns:name>                <ns:value>100.00</ns:value>             </ns:data>          </ns:result>       </ns:getResponse>    </soapenv:Body>
+          </soapenv:Envelope>
+        content_type: application/xml
+        echo: false
+        message: null
+        status_code: 200
+        trigger: null
+      enabled: true
+      name: request-termination
+      protocols:
+      - grpc
+      - grpcs
+      - http
+      - https
